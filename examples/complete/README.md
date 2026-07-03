@@ -78,13 +78,72 @@ module "sentinel" {
   workspace_id = module.log_analytics.workspace_ids[local.law_name]
 }
 
-# The playbook the RunPlaybook action triggers. A bare consumption workflow is enough to prove the
-# wiring; real playbooks come from your Logic App deployment.
+# The credential half of the playbook: a Microsoft Sentinel API connection authenticating with a
+# managed identity, from the api-connection module.
+module "api_connection" {
+  source  = "libre-devops/api-connection/azapi"
+  version = "~> 4.0"
+
+  resource_group_id = module.rg.ids[local.rg_name]
+  location          = local.location
+  tags              = module.tags.tags
+
+  api_connections = {
+    "azuresentinel-mi" = {
+      managed_api_name     = "azuresentinel"
+      use_managed_identity = true
+    }
+  }
+}
+
+# The playbook the RunPlaybook action triggers. Sentinel validates at rule creation that the
+# workflow really carries the Microsoft Sentinel incident trigger, so this is a functional
+# playbook: a system identity, the $connections parameter wired to the connection above, and the
+# incident webhook trigger added below.
 resource "azurerm_logic_app_workflow" "playbook" {
   resource_group_name = module.rg.names[local.rg_name]
   location            = local.location
   tags                = module.tags.tags
   name                = local.logic_name
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  workflow_parameters = {
+    "$connections" = jsonencode({ defaultValue = {}, type = "Object" })
+  }
+
+  parameters = {
+    "$connections" = jsonencode({
+      azuresentinel = {
+        connectionId   = module.api_connection.api_connection_ids["azuresentinel-mi"]
+        connectionName = "azuresentinel-mi"
+        id             = module.api_connection.api_connections["azuresentinel-mi"].managed_api_id
+        connectionProperties = {
+          authentication = { type = "ManagedServiceIdentity" }
+        }
+      }
+    })
+  }
+}
+
+# The Microsoft Sentinel incident trigger (the shape the portal's "Microsoft Sentinel incident"
+# trigger generates); the automation rule below refuses playbooks without it.
+resource "azurerm_logic_app_trigger_custom" "sentinel_incident" {
+  logic_app_id = azurerm_logic_app_workflow.playbook.id
+  name         = "Microsoft_Sentinel_incident"
+
+  body = jsonencode({
+    type = "ApiConnectionWebhook"
+    inputs = {
+      body = { callback_url = "@{listCallbackUrl()}" }
+      host = {
+        connection = { name = "@parameters('$connections')['azuresentinel']['connectionId']" }
+      }
+      path = "/incident-creation"
+    }
+  })
 }
 
 # Sentinel triggers playbooks as the Azure Security Insights service principal, which needs the
@@ -135,13 +194,16 @@ module "sentinel_automation_rule" {
     "close-known-noise" = {
       order = 500
 
+      # The raw escape hatch carries any triggering-logic JSON the typed form does not model.
+      # (Condition values are validated server-side per property: IncidentProviderName, for
+      # example, only accepts the service's provider enum.)
       condition_json = jsonencode([
         {
           conditionType = "Property"
           conditionProperties = {
-            propertyName   = "IncidentProviderName"
-            operator       = "Equals"
-            propertyValues = ["Azure Security Center"]
+            propertyName   = "IncidentTitle"
+            operator       = "Contains"
+            propertyValues = ["scanner", "vulnerability platform"]
           }
         }
       ])
@@ -156,8 +218,8 @@ module "sentinel_automation_rule" {
       ]
     }
 
-    # A playbook action: runs the Logic App above on every new incident. Waits on the role grant,
-    # because Sentinel validates its playbook permissions when the rule is created.
+    # A playbook action: runs the Logic App above on every new incident. Waits on the role grant
+    # and the incident trigger, because Sentinel validates both when the rule is created.
     "notify-on-incident" = {
       order = 200
 
@@ -171,7 +233,7 @@ module "sentinel_automation_rule" {
     }
   }
 
-  depends_on = [module.sentinel_automation_grant]
+  depends_on = [module.sentinel_automation_grant, azurerm_logic_app_trigger_custom.sentinel_incident]
 }
 ```
 
@@ -192,6 +254,7 @@ module "sentinel_automation_rule" {
 
 | Name | Source | Version |
 |------|--------|---------|
+| <a name="module_api_connection"></a> [api\_connection](#module\_api\_connection) | libre-devops/api-connection/azapi | ~> 4.0 |
 | <a name="module_log_analytics"></a> [log\_analytics](#module\_log\_analytics) | libre-devops/log-analytics-workspace/azurerm | ~> 4.0 |
 | <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/rg/azurerm | ~> 4.0 |
 | <a name="module_sentinel"></a> [sentinel](#module\_sentinel) | libre-devops/sentinel/azurerm | ~> 4.0 |
@@ -203,6 +266,7 @@ module "sentinel_automation_rule" {
 
 | Name | Type |
 |------|------|
+| [azurerm_logic_app_trigger_custom.sentinel_incident](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/logic_app_trigger_custom) | resource |
 | [azurerm_logic_app_workflow.playbook](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/logic_app_workflow) | resource |
 | [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) | data source |
 
