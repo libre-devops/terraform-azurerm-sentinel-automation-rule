@@ -29,6 +29,12 @@ variable "regions" {
   }
 }
 
+variable "sentinel_automation_object_id" {
+  description = "The object id of the first-party Azure Security Insights service principal in YOUR tenant (the identity Sentinel triggers playbooks as). Look it up with: az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv. Taken as an input because reading it via the azuread provider needs Graph directory permissions CI principals often lack."
+  type        = string
+  default     = "623768a3-d045-4706-9e32-8baa0c8f6c14"
+}
+
 variable "short" {
   description = "Infix: short product code used in resource names."
   type        = string

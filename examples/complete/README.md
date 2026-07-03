@@ -40,12 +40,6 @@ locals {
 
 data "azurerm_client_config" "current" {}
 
-# The first-party Sentinel automation service principal (appId 98785600-1bb7-4fb9-b9fa-19afe2c8a360
-# in every tenant); it is the identity Sentinel uses to trigger playbooks.
-data "azuread_service_principal" "sentinel_automation" {
-  client_id = "98785600-1bb7-4fb9-b9fa-19afe2c8a360"
-}
-
 module "tags" {
   source  = "libre-devops/tags/azurerm"
   version = "~> 4.0"
@@ -100,7 +94,7 @@ module "sentinel_automation_grant" {
   role_assignments = {
     sentinel-playbook-grant = {
       scope          = module.rg.ids[local.rg_name]
-      principal_ids  = [data.azuread_service_principal.sentinel_automation.object_id]
+      principal_ids  = [var.sentinel_automation_object_id]
       role_names     = ["Microsoft Sentinel Automation Contributor"]
       principal_type = "ServicePrincipal"
       description    = "Allows Sentinel automation rules to trigger playbooks in this resource group."
@@ -184,14 +178,12 @@ module "sentinel_automation_rule" {
 | Name | Version |
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azuread"></a> [azuread](#requirement\_azuread) | >= 3.0.0, < 4.0.0 |
 | <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
 
 ## Providers
 
 | Name | Version |
 |------|---------|
-| <a name="provider_azuread"></a> [azuread](#provider\_azuread) | >= 3.0.0, < 4.0.0 |
 | <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0.0, < 5.0.0 |
 
 ## Modules
@@ -210,7 +202,6 @@ module "sentinel_automation_rule" {
 | Name | Type |
 |------|------|
 | [azurerm_logic_app_workflow.playbook](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/logic_app_workflow) | resource |
-| [azuread_service_principal.sentinel_automation](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/data-sources/service_principal) | data source |
 | [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) | data source |
 
 ## Inputs
@@ -221,6 +212,7 @@ module "sentinel_automation_rule" {
 | <a name="input_deployed_repo"></a> [deployed\_repo](#input\_deployed\_repo) | Repository URL the deployment came from. Auto-filled in CI from TF\_VAR\_deployed\_repo. | `string` | `""` | no |
 | <a name="input_loc"></a> [loc](#input\_loc) | Outfix: short Azure region code used in resource names (for example uks). | `string` | `"uks"` | no |
 | <a name="input_regions"></a> [regions](#input\_regions) | Map of short region codes to Azure region slugs. | `map(string)` | <pre>{<br/>  "eus": "eastus",<br/>  "euw": "westeurope",<br/>  "uks": "uksouth",<br/>  "ukw": "ukwest"<br/>}</pre> | no |
+| <a name="input_sentinel_automation_object_id"></a> [sentinel\_automation\_object\_id](#input\_sentinel\_automation\_object\_id) | The object id of the first-party Azure Security Insights service principal in YOUR tenant (the identity Sentinel triggers playbooks as). Look it up with: az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv. Taken as an input because reading it via the azuread provider needs Graph directory permissions CI principals often lack. | `string` | `"623768a3-d045-4706-9e32-8baa0c8f6c14"` | no |
 | <a name="input_short"></a> [short](#input\_short) | Infix: short product code used in resource names. | `string` | `"ldo"` | no |
 
 ## Outputs

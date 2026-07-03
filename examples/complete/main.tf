@@ -12,12 +12,6 @@ locals {
 
 data "azurerm_client_config" "current" {}
 
-# The first-party Sentinel automation service principal (appId 98785600-1bb7-4fb9-b9fa-19afe2c8a360
-# in every tenant); it is the identity Sentinel uses to trigger playbooks.
-data "azuread_service_principal" "sentinel_automation" {
-  client_id = "98785600-1bb7-4fb9-b9fa-19afe2c8a360"
-}
-
 module "tags" {
   source  = "libre-devops/tags/azurerm"
   version = "~> 4.0"
@@ -72,7 +66,7 @@ module "sentinel_automation_grant" {
   role_assignments = {
     sentinel-playbook-grant = {
       scope          = module.rg.ids[local.rg_name]
-      principal_ids  = [data.azuread_service_principal.sentinel_automation.object_id]
+      principal_ids  = [var.sentinel_automation_object_id]
       role_names     = ["Microsoft Sentinel Automation Contributor"]
       principal_type = "ServicePrincipal"
       description    = "Allows Sentinel automation rules to trigger playbooks in this resource group."
