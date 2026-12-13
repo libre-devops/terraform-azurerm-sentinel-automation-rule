@@ -25,14 +25,14 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
 
 module "log_analytics" {
   source  = "libre-devops/log-analytics-workspace/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -43,7 +43,7 @@ module "log_analytics" {
 
 module "sentinel" {
   source  = "libre-devops/sentinel/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   workspace_id = module.log_analytics.workspace_ids[local.law_name]
 }
@@ -52,7 +52,7 @@ module "sentinel" {
 # managed identity, from the api-connection module.
 module "api_connection" {
   source  = "libre-devops/api-connection/azapi"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -120,7 +120,7 @@ resource "azurerm_logic_app_trigger_custom" "sentinel_incident" {
 # Microsoft Sentinel Automation Contributor role on the resource group holding the playbook.
 module "sentinel_automation_grant" {
   source  = "libre-devops/role-assignment/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   role_assignments = {
     sentinel-playbook-grant = {

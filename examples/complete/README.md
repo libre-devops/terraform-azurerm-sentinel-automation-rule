@@ -55,14 +55,14 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
 
 module "log_analytics" {
   source  = "libre-devops/log-analytics-workspace/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -73,7 +73,7 @@ module "log_analytics" {
 
 module "sentinel" {
   source  = "libre-devops/sentinel/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   workspace_id = module.log_analytics.workspace_ids[local.law_name]
 }
@@ -82,7 +82,7 @@ module "sentinel" {
 # managed identity, from the api-connection module.
 module "api_connection" {
   source  = "libre-devops/api-connection/azapi"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -150,7 +150,7 @@ resource "azurerm_logic_app_trigger_custom" "sentinel_incident" {
 # Microsoft Sentinel Automation Contributor role on the resource group holding the playbook.
 module "sentinel_automation_grant" {
   source  = "libre-devops/role-assignment/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   role_assignments = {
     sentinel-playbook-grant = {
@@ -240,32 +240,32 @@ module "sentinel_automation_rule" {
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.17.0, < 2.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Modules
 
 | Name | Source | Version |
-|------|--------|---------|
-| <a name="module_api_connection"></a> [api\_connection](#module\_api\_connection) | libre-devops/api-connection/azapi | ~> 4.0 |
-| <a name="module_log_analytics"></a> [log\_analytics](#module\_log\_analytics) | libre-devops/log-analytics-workspace/azurerm | ~> 4.0 |
-| <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/rg/azurerm | ~> 4.0 |
-| <a name="module_sentinel"></a> [sentinel](#module\_sentinel) | libre-devops/sentinel/azurerm | ~> 4.0 |
-| <a name="module_sentinel_automation_grant"></a> [sentinel\_automation\_grant](#module\_sentinel\_automation\_grant) | libre-devops/role-assignment/azurerm | ~> 4.0 |
+| ---- | ------ | ------- |
+| <a name="module_api_connection"></a> [api\_connection](#module\_api\_connection) | libre-devops/api-connection/azapi | ~> 5.0 |
+| <a name="module_log_analytics"></a> [log\_analytics](#module\_log\_analytics) | libre-devops/log-analytics-workspace/azurerm | ~> 5.0 |
+| <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/rg/azurerm | ~> 5.0 |
+| <a name="module_sentinel"></a> [sentinel](#module\_sentinel) | libre-devops/sentinel/azurerm | ~> 5.0 |
+| <a name="module_sentinel_automation_grant"></a> [sentinel\_automation\_grant](#module\_sentinel\_automation\_grant) | libre-devops/role-assignment/azurerm | ~> 5.0 |
 | <a name="module_sentinel_automation_rule"></a> [sentinel\_automation\_rule](#module\_sentinel\_automation\_rule) | ../../ | n/a |
 | <a name="module_tags"></a> [tags](#module\_tags) | libre-devops/tags/azurerm | ~> 4.0 |
 
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [azurerm_logic_app_trigger_custom.sentinel_incident](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/logic_app_trigger_custom) | resource |
 | [azurerm_logic_app_workflow.playbook](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/logic_app_workflow) | resource |
 | [azurerm_client_config.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) | data source |
@@ -273,7 +273,7 @@ module "sentinel_automation_rule" {
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_deployed_branch"></a> [deployed\_branch](#input\_deployed\_branch) | Git branch the deployment came from. Auto-filled in CI from TF\_VAR\_deployed\_branch. | `string` | `""` | no |
 | <a name="input_deployed_repo"></a> [deployed\_repo](#input\_deployed\_repo) | Repository URL the deployment came from. Auto-filled in CI from TF\_VAR\_deployed\_repo. | `string` | `""` | no |
 | <a name="input_loc"></a> [loc](#input\_loc) | Outfix: short Azure region code used in resource names (for example uks). | `string` | `"uks"` | no |
@@ -284,7 +284,7 @@ module "sentinel_automation_rule" {
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_automation_rule_ids"></a> [automation\_rule\_ids](#output\_automation\_rule\_ids) | Map of rule label to id. |
 | <a name="output_automation_rule_ids_zipmap"></a> [automation\_rule\_ids\_zipmap](#output\_automation\_rule\_ids\_zipmap) | Map of rule label to { name, id }. |
 | <a name="output_automation_rule_names"></a> [automation\_rule\_names](#output\_automation\_rule\_names) | Map of rule label to the rule's UUID name. |

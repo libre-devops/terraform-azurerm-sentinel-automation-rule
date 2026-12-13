@@ -47,7 +47,7 @@ that to plan time:
 - **Explicit onboarding dependency.** `workspace_id` accepts the sentinel module's
   `onboarding_id` (or a plain workspace id) and parses the workspace id back out of it.
 
-Requires Terraform >= 1.9 and azurerm >= 4.0. Pairs with
+Requires Terraform >= 1.17 and azurerm >= 5.0. Pairs with
 [`libre-devops/sentinel/azurerm`](https://registry.terraform.io/modules/libre-devops/sentinel/azurerm/latest)
 (the onboarding) and any Logic App playbooks you pass by id. Sentinel triggers playbooks as the
 first-party Azure Security Insights service principal, which needs the Microsoft Sentinel
@@ -59,14 +59,14 @@ grant with the role-assignment module.
 ```hcl
 module "sentinel" {
   source  = "libre-devops/sentinel/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   workspace_id = module.log_analytics.workspace_ids["log-ldo-uks-prd-001"]
 }
 
 module "sentinel_automation_rule" {
   source  = "libre-devops/sentinel-automation-rule/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   workspace_id = module.sentinel.onboarding_id
 
@@ -140,15 +140,15 @@ The Requirements, Providers, Inputs, Outputs, and Resources below are generated 
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.17.0, < 2.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Modules
 
@@ -157,20 +157,20 @@ No modules.
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [azurerm_sentinel_automation_rule.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/sentinel_automation_rule) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_automation_rules"></a> [automation\_rules](#input\_automation\_rules) | Automation rules keyed by a label that doubles as the display name unless display\_name is set.<br/>Azure requires the rule's resource name to be a UUID: the module derives a deterministic one from<br/>the label (uuidv5), so re-running Terraform never churns the rule; set `name` to adopt an existing<br/>UUID instead.<br/><br/>Triggering: `triggers_on` defaults to Incidents and `triggers_when` to Created. Conditions are<br/>typed property conditions (`conditions`, jsonencoded by the module) or a raw `condition_json`<br/>passthrough for the advanced shapes (changed-property conditions and boolean containers), one or<br/>the other per rule.<br/><br/>Actions: `action_incident` (modify status, severity, owner, labels; classification is required<br/>when closing), `action_incident_task` (add a task), and `action_playbook` (run a Logic App<br/>playbook by id). Every rule needs at least one action. | <pre>map(object({<br/>    order = number<br/><br/>    name         = optional(string)<br/>    display_name = optional(string)<br/>    enabled      = optional(bool, true)<br/>    expiration   = optional(string)<br/><br/>    triggers_on   = optional(string, "Incidents")<br/>    triggers_when = optional(string, "Created")<br/><br/>    conditions = optional(list(object({<br/>      property = string<br/>      operator = string<br/>      values   = list(string)<br/>    })))<br/>    condition_json = optional(string)<br/><br/>    action_incident = optional(list(object({<br/>      order = number<br/><br/>      status                 = optional(string)<br/>      classification         = optional(string)<br/>      classification_comment = optional(string)<br/>      labels                 = optional(list(string))<br/>      owner_id               = optional(string)<br/>      severity               = optional(string)<br/>    })), [])<br/><br/>    action_incident_task = optional(list(object({<br/>      order = number<br/><br/>      title       = string<br/>      description = optional(string)<br/>    })), [])<br/><br/>    action_playbook = optional(list(object({<br/>      order = number<br/><br/>      logic_app_id = string<br/>      tenant_id    = optional(string)<br/>    })), [])<br/>  }))</pre> | `{}` | no |
 | <a name="input_workspace_id"></a> [workspace\_id](#input\_workspace\_id) | The workspace the automation rules apply to. Accepts either the Log Analytics workspace id or,<br/>better, the sentinel module's onboarding\_id (an onboardingStates id): the workspace id is parsed<br/>back out of it, and taking the onboarding id makes the Sentinel onboarding dependency explicit. | `string` | n/a | yes |
 
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_automation_rule_ids"></a> [automation\_rule\_ids](#output\_automation\_rule\_ids) | Map of rule label to its id. |
 | <a name="output_automation_rule_ids_zipmap"></a> [automation\_rule\_ids\_zipmap](#output\_automation\_rule\_ids\_zipmap) | Map of rule label to { name, id }, for easy composition with other modules. |
 | <a name="output_automation_rule_names"></a> [automation\_rule\_names](#output\_automation\_rule\_names) | Map of rule label to the rule's UUID name (deterministic unless overridden). |
